@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方位帖（Hōi-chō）— 羅針盤の稽古と換算</title>
+<meta name="description" content="16方位を羅針盤で覚える稽古帖。度と方位の換算、反対方位、段階解放、方位ごとの印、今日の方位と連続記録。">
+<meta name="theme-color" content="#0e2233">
+<style>
+:root{color-scheme:light;--ink:#14283c;--navy:#16406b;--deep:#0e2233;--paper:#f7f4ea;--surface:#fffdf6;--line:#c9c2ab;--brass:#8a5f14;--brass-bg:#f3e3bd;--verm:#b23a2a;--teal:#14665e;--teal-bg:#d9ece7;--muted:#4c5b68;--focus:#0b6bcb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI",system-ui,sans-serif;line-height:1.65}
+.skip{position:absolute;left:12px;top:-60px;background:var(--deep);color:#fff;padding:12px 16px;min-height:48px;border-radius:8px;z-index:9}
+.skip:focus{top:12px}
+header{background:var(--deep);color:#f3ecd9;padding:28px 20px 22px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+h1{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:.04em}
+h1 .en{font-size:.42em;color:#d8c690;letter-spacing:.18em;margin-left:12px}
+.lede{margin:8px 0 0;color:#cfdbe4;max-width:44em}
+main{padding:20px 0 64px}
+.grid{display:grid;grid-template-columns:minmax(300px,460px) 1fr;gap:20px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(20,40,60,.08),0 8px 24px rgba(20,40,60,.07)}
+h2{margin:0 0 10px;font-size:20px}
+h3{margin:18px 0 8px;font-size:16px}
+.muted{color:var(--muted);font-size:14px}
+.compass{display:block;width:min(100%,380px);margin:4px auto}
+.deg-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.deg-row input[type=range]{flex:1;min-width:140px;min-height:44px;accent-color:var(--navy)}
+.deg-row input[type=number]{width:96px;min-height:48px;font-size:18px;padding:8px;border:1px solid var(--line);border-radius:8px;font-variant-numeric:tabular-nums}
+.result{background:var(--teal-bg);border-radius:12px;padding:12px 14px;margin-top:12px}
+.result b{font-size:22px}
+button{font:inherit;min-height:48px;padding:10px 16px;border-radius:10px;border:1px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;touch-action:manipulation}
+button.secondary{background:transparent;color:var(--navy)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.choice{background:#fff;color:var(--ink);border:1px solid var(--line);text-align:left;font-size:17px}
+.choice small{color:var(--muted);margin-left:8px}
+.choice.correct{background:var(--teal-bg);border-color:var(--teal)}
+.choice.wrong{background:#f7ddd6;border-color:var(--verm)}
+.q{font-size:24px;font-weight:700;margin:6px 0}
+.feedback{min-height:1.7em;font-weight:700}
+.feedback.ok{color:var(--teal)} .feedback.ng{color:var(--verm)}
+.stage-row{display:flex;gap:8px;flex-wrap:wrap}
+.stage-row button[aria-pressed=true]{background:var(--brass);border-color:var(--brass)}
+.stats{display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.stats b{font-size:20px}
+.ledger{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.dir{background:#fff;color:var(--ink);border:1px solid var(--line);text-align:left;padding:10px 12px;border-radius:12px}
+.dir .nm{font-weight:700;font-size:17px}
+.dir .sub{color:var(--muted);font-size:13px;display:block}
+.dir .stars{color:var(--brass);letter-spacing:.1em}
+.dir.sel{border-color:var(--verm);box-shadow:inset 0 0 0 1px var(--verm)}
+.today{background:var(--brass-bg);border-radius:12px;padding:14px;margin-top:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+footer{color:var(--muted);font-size:14px;padding:0 0 40px}
+#needle{transition:transform .25s ease-out;transform-origin:200px 200px}
+@media (prefers-reduced-motion:reduce){#needle{transition:none}}
+@media (max-width:760px){.grid{grid-template-columns:1fr}.ledger{grid-template-columns:repeat(2,1fr)}.choices{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header><div class="wrap">
+<h1>方位帖<span class="en">HŌI-CHŌ</span></h1>
+<p class="lede">羅針盤の16方位を、換算と稽古で身につける帖。北を0度として時計回りに数えます。登山・地図・航海の「北北東へ」を行き先の角度に直せるようになります。</p>
+</div></header>
+<main id="main" class="wrap">
+<div class="grid">
+<section class="panel" aria-labelledby="conv-h">
+<h2 id="conv-h">換算盤</h2>
+<svg class="compass" viewBox="0 0 400 400" role="img" aria-label="16方位の羅針盤" id="compass"></svg>
+<div class="deg-row">
+<label for="degRange">角度</label>
+<input type="range" id="degRange" min="0" max="359" step="1" value="45">
+<input type="number" id="degNum" min="0" max="359" step="1" value="45" aria-label="角度（度）">
+<span>度</span>
+</div>
+<div class="result" id="convResult" aria-live="polite"></div>
+<p class="muted">下の方位帖の札を押すと、その方位の中心角度に針が合います。</p>
+</section>
+<div>
+<section class="panel" aria-labelledby="quiz-h">
+<h2 id="quiz-h">方位の稽古</h2>
+<div class="stage-row" id="stageRow" role="group" aria-label="段階"></div>
+<p class="muted" id="stageNote"></p>
+<div class="stats" id="stats"></div>
+<div id="quizBox">
+<p class="q" id="qText">稽古を始めましょう。10問出ます。</p>
+<div class="choices" id="choices"></div>
+<p class="feedback" id="feedback" aria-live="polite"></p>
+<div class="row">
+<button type="button" id="startBtn">稽古を始める</button>
+<button type="button" id="nextBtn" class="secondary" hidden>次へ</button>
+</div>
+<p class="muted">選択肢は数字キー1〜4でも選べます。間違えた方位は出やすくなります。</p>
+</div>
+<div class="today" id="todayBox"></div>
+<div class="row">
+<button type="button" id="copyBtn" class="secondary">記録をコピーする</button>
+<button type="button" id="resetBtn" class="secondary">記録を消す</button>
+</div>
+<p class="feedback" id="msg" aria-live="polite"></p>
+</section>
+</div>
+</div>
+<section class="panel" style="margin-top:20px" aria-labelledby="ledger-h">
+<h2 id="ledger-h">方位帖（16方位）</h2>
+<p class="muted">稽古で正解した方位に印がつきます（★は3回・8回・15回）。「復習」は間違いが残っている方位です。</p>
+<div class="ledger" id="ledger"></div>
+</section>
+</main>
+<footer class="wrap">方位は北0度・東90度・南180度・西270度。16方位は22.5度刻みで、各方位は中心から±11.25度の範囲を受け持ちます。記録はこのブラウザに保存されます。工房へは右下のピルから。</footer>
+<script>
+"use strict";
+const DIRS=[
+["北","N"],["北北東","NNE"],["北東","NE"],["東北東","ENE"],["東","E"],["東南東","ESE"],["南東","SE"],["南南東","SSE"],
+["南","S"],["南南西","SSW"],["南西","SW"],["西南西","WSW"],["西","W"],["西北西","WNW"],["北西","NW"],["北北西","NNW"]];
+const STAGES=[{name:"初級・4方位",pool:[0,4,8,12],need:0},{name:"中級・8方位",pool:[0,2,4,6,8,10,12,14],need:10},{name:"上級・16方位",pool:[...Array(16).keys()],need:25}];
+const RANKS=[[0,"見習い水夫"],[10,"甲板員"],[30,"操舵手"],[60,"航海士"],[110,"船長"],[180,"羅針盤の主"]];
+const KEY="hoi-cho-v1";
+const norm=d=>((d%360)+360)%360;
+const center=i=>i*22.5;
+const nearest=d=>Math.round(norm(d)/22.5)%16;
+const opposite=i=>(i+8)%16;
+const fmtDeg=d=>Number.isInteger(d)?String(d):d.toFixed(1);
+function rangeOf(i){return [norm(center(i)-11.25),norm(center(i)+11.25)];}
+function rankOf(n){let r=RANKS[0][1];for(const [need,name] of RANKS)if(n>=need)r=name;return r;}
+function unlockedStage(totalCorrect){let s=0;STAGES.forEach((st,i)=>{if(totalCorrect>=st.need)s=i;});return s;}
+function validDateStr(s,today){if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+"T00:00:00Z");return !isNaN(d)&&d.toISOString().slice(0,10)===s&&s<=today;}
+function todayStr(now){const d=now||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function shiftDate(s,days){const d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
+function streakOf(dates,today){const set=new Set(dates);let cur=set.has(today)?today:shiftDate(today,-1),n=0;while(set.has(cur)){n++;cur=shiftDate(cur,-1);}return n;}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function seededRand(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function todayQuestion(dateStr){
+  const rnd=seededRand(hashStr("hoi:"+dateStr));
+  const target=Math.floor(rnd()*16);
+  const offset=Math.floor(rnd()*17)-8;
+  const deg=norm(Math.round(center(target))+offset);
+  const ans=nearest(deg);
+  const cand=new Set([ans]);
+  while(cand.size<4)cand.add((ans+[1,15,2,14,4,12][Math.floor(rnd()*6)])%16);
+  const choices=[...cand];
+  for(let i=choices.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
+  return {deg,ans,choices};
+}
+function sanitize(raw,today){
+  const base={correct:Array(16).fill(0),miss:Array(16).fill(0),totalCorrect:0,totalAnswered:0,best:0,stage:0,dailyDates:[],todayResult:null};
+  if(!raw||typeof raw!=="object")return base;
+  const intArr=a=>Array.from({length:16},(_,i)=>{const v=Array.isArray(a)?a[i]:0;return Number.isFinite(v)?Math.min(9999,Math.max(0,Math.floor(v))):0;});
+  base.correct=intArr(raw.correct);base.miss=intArr(raw.miss);
+  const clamp=(v,max)=>Number.isFinite(v)?Math.min(max,Math.max(0,Math.floor(v))):0;
+  base.totalAnswered=clamp(raw.totalAnswered,999999);
+  base.totalCorrect=Math.min(base.totalAnswered,clamp(raw.totalCorrect,999999));
+  base.best=clamp(raw.best,10);
+  base.stage=Math.min(unlockedStage(base.totalCorrect),clamp(raw.stage,2));
+  if(Array.isArray(raw.dailyDates))base.dailyDates=[...new Set(raw.dailyDates.filter(s=>validDateStr(s,today)))].sort().slice(-400);
+  const tr=raw.todayResult;
+  if(tr&&validDateStr(tr.date,today)&&tr.date===today&&typeof tr.correct==="boolean")base.todayResult={date:tr.date,correct:tr.correct};
+  return base;
+}
+if(typeof module!=="undefined")module.exports={DIRS,STAGES,norm,center,nearest,opposite,rangeOf,rankOf,unlockedStage,validDateStr,shiftDate,streakOf,todayQuestion,sanitize};
+
+if(typeof document!=="undefined"){
+const $=id=>document.getElementById(id);
+const today=todayStr();
+let state;
+try{state=sanitize(JSON.parse(localStorage.getItem(KEY)||"null"),today);}catch(e){state=sanitize(null,today);}
+let saveWarned=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){if(!saveWarned){saveWarned=true;$("msg").textContent="保存に失敗しました。このブラウザでは記録が残らないかもしれません。";$("msg").className="feedback ng";}}}
+
+/* 羅針盤SVG */
+(function buildCompass(){
+  const NS="http://www.w3.org/2000/svg";const svg=$("compass");
+  const el=(n,attrs)=>{const e=document.createElementNS(NS,n);for(const k in attrs)e.setAttribute(k,attrs[k]);svg.appendChild(e);return e;};
+  el("circle",{cx:200,cy:200,r:188,fill:"#0e2233"});
+  el("circle",{cx:200,cy:200,r:172,fill:"none",stroke:"#8a5f14","stroke-width":2});
+  for(let i=0;i<16;i++){
+    const a=i*22.5*Math.PI/180,card=i%4===0,mid=i%2===0;
+    const r1=card?128:(mid?142:154),r2=168;
+    el("line",{x1:200+Math.sin(a)*r1,y1:200-Math.cos(a)*r1,x2:200+Math.sin(a)*r2,y2:200-Math.cos(a)*r2,stroke:card?"#f3e3bd":"#7d93a6","stroke-width":card?4:2});
+    if(mid){const t=el("text",{x:200+Math.sin(a)*108,y:200-Math.cos(a)*108+7,"text-anchor":"middle",fill:card?"#fff":"#cfdbe4","font-size":card?26:17,"font-weight":700});t.textContent=DIRS[i][1];}
+  }
+  const g=el("g",{id:"needle"});
+  const p=document.createElementNS(NS,"polygon");p.setAttribute("points","200,44 212,200 188,200");p.setAttribute("fill","#b23a2a");g.appendChild(p);
+  const p2=document.createElementNS(NS,"polygon");p2.setAttribute("points","200,356 212,200 188,200");p2.setAttribute("fill","#cfdbe4");g.appendChild(p2);
+  el("circle",{cx:200,cy:200,r:12,fill:"#f3e3bd",stroke:"#8a5f14","stroke-width":3});
+})();
+
+let convDeg=45;
+function renderConv(){
+  const i=nearest(convDeg),[lo,hi]=rangeOf(i),opp=opposite(i);
+  $("needle").style.transform="rotate("+convDeg+"deg)";
+  $("degRange").value=Math.round(convDeg);$("degNum").value=Math.round(convDeg);
+  $("convResult").innerHTML="<b>"+DIRS[i][0]+"（"+DIRS[i][1]+"）</b> 中心 "+fmtDeg(center(i))+"度、受け持ちは "+fmtDeg(lo)+"〜"+fmtDeg(hi)+"度。反対は "+DIRS[opp][0]+"（"+DIRS[opp][1]+"・"+fmtDeg(center(opp))+"度）。";
+  document.querySelectorAll(".dir").forEach((b,j)=>b.classList.toggle("sel",j===i));
+}
+$("degRange").addEventListener("input",e=>{convDeg=Number(e.target.value);renderConv();});
+$("degNum").addEventListener("change",e=>{const v=Number(e.target.value);convDeg=Number.isFinite(v)?norm(Math.round(v)):0;renderConv();});
+
+/* 記録表示 */
+function stars(n){return n>=15?"★★★":n>=8?"★★☆":n>=3?"★☆☆":"☆☆☆";}
+function renderStats(){
+  const acc=state.totalAnswered?Math.round(state.totalCorrect/state.totalAnswered*100):0;
+  $("stats").innerHTML="<span>位 <b>"+rankOf(state.totalCorrect)+"</b></span><span>正解 <b>"+state.totalCorrect+"</b> / "+state.totalAnswered+"問（"+acc+"%）</span><span>10問の自己ベスト <b>"+state.best+"</b></span><span>今日の方位 連続 <b>"+streakOf(state.dailyDates,today)+"</b>日</span>";
+  const un=unlockedStage(state.totalCorrect);
+  $("stageRow").innerHTML="";
+  STAGES.forEach((st,i)=>{
+    const b=document.createElement("button");b.type="button";b.textContent=st.name+(i>un?"（正解"+st.need+"回で解放）":"");
+    b.disabled=i>un;b.setAttribute("aria-pressed",String(state.stage===i));
+    b.addEventListener("click",()=>{state.stage=i;save();renderStats();});
+    $("stageRow").appendChild(b);
+  });
+  $("stageNote").textContent=un<2?"次の段階は累計正解"+STAGES[un+1].need+"回で開きます（いま"+state.totalCorrect+"回）。":"16方位すべて開いています。";
+  const led=$("ledger");led.innerHTML="";
+  DIRS.forEach((d,i)=>{
+    const b=document.createElement("button");b.type="button";b.className="dir";
+    b.innerHTML="<span class='nm'>"+d[0]+"</span> "+d[1]+"<span class='sub'>"+fmtDeg(center(i))+"度・反対は"+DIRS[opposite(i)][0]+"</span><span class='stars'>"+stars(state.correct[i])+"</span> <span class='sub' style='display:inline'>正解"+state.correct[i]+(state.miss[i]?"・復習"+state.miss[i]:"")+"</span>";
+    b.setAttribute("aria-label",d[0]+"、"+fmtDeg(center(i))+"度に針を合わせる");
+    b.addEventListener("click",()=>{convDeg=center(i);renderConv();window.scrollTo({top:0,behavior:"smooth"});});
+    led.appendChild(b);
+  });
+  renderConv();
+}
+
+/* 稽古 */
+let session=null;
+function pickTarget(pool){
+  let total=0;const w=pool.map(i=>{const x=1+state.miss[i]*2;total+=x;return x;});
+  let r=Math.random()*total;
+  for(let k=0;k<pool.length;k++){r-=w[k];if(r<=0)return pool[k];}
+  return pool[pool.length-1];
+}
+function makeQuestion(){
+  const pool=STAGES[state.stage].pool;
+  const target=pickTarget(pool);
+  const type=Math.floor(Math.random()*3);
+  const cand=new Set([target]);
+  const near=[1,-1,2,-2,4,-4,8].sort(()=>Math.random()-.5);
+  for(const off of near){if(cand.size>=4)break;const c=((target+off)%16+16)%16;if(pool.includes(c))cand.add(c);}
+  while(cand.size<4)cand.add(pool[Math.floor(Math.random()*pool.length)]);
+  const choices=[...cand].sort(()=>Math.random()-.5);
+  let text,ans=target,label=i=>DIRS[i][0]+"<small>"+DIRS[i][1]+"</small>";
+  if(type===0){const deg=norm(Math.round(center(target))+(Math.floor(Math.random()*17)-8));ans=nearest(deg);text=deg+"度は、どの方位？";}
+  else if(type===1){text=DIRS[target][0]+"（"+DIRS[target][1]+"）の中心は何度？";label=i=>fmtDeg(center(i))+"度";}
+  else{text=DIRS[target][0]+"（"+DIRS[target][1]+"）の反対の方位は？";ans=opposite(target);
+    const c2=new Set([ans]);for(const off of near){if(c2.size>=4)break;const c=((ans+off)%16+16)%16;if(pool.includes(c)||c===ans)c2.add(c);}
+    while(c2.size<4)c2.add(pool[Math.floor(Math.random()*pool.length)]);
+    return {text,ans,choices:[...c2].sort(()=>Math.random()-.5),label,target};}
+  return {text,ans,choices,label,target};
+}
+function showQuestion(){
+  const q=session.qs[session.idx];
+  $("qText").textContent="第"+(session.idx+1)+"問／10　"+q.text;
+  $("feedback").textContent="";$("feedback").className="feedback";
+  $("nextBtn").hidden=true;
+  const box=$("choices");box.innerHTML="";
+  q.choices.forEach((c,k)=>{
+    const b=document.createElement("button");b.type="button";b.className="choice";
+    b.innerHTML=(k+1)+". "+q.label(c);
+    b.addEventListener("click",()=>answer(c,b));
+    box.appendChild(b);
+  });
+}
+function answer(c,btn){
+  const q=session.qs[session.idx];
+  const ok=c===q.ans;
+  state.totalAnswered++;
+  if(ok){state.totalCorrect++;state.correct[q.ans]++;if(state.miss[q.ans]>0)state.miss[q.ans]--;session.score++;}
+  else state.miss[q.ans]++;
+  [...$("choices").children].forEach((b,k)=>{b.disabled=true;if(q.choices[k]===q.ans)b.classList.add("correct");});
+  if(!ok)btn.classList.add("wrong");
+  const f=$("feedback");
+  f.textContent=ok?"正解。その調子です。":"惜しい。正解は "+DIRS[q.ans][0]+"（"+DIRS[q.ans][1]+"・"+fmtDeg(center(q.ans))+"度）です。";
+  f.className="feedback "+(ok?"ok":"ng");
+  convDeg=center(q.ans);save();renderStats();
+  $("nextBtn").hidden=false;$("nextBtn").textContent=session.idx>=9?"結果を見る":"次へ";
+  $("nextBtn").focus();
+}
+$("startBtn").addEventListener("click",()=>{
+  session={idx:0,score:0,qs:Array.from({length:10},makeQuestion)};
+  $("startBtn").hidden=true;showQuestion();
+});
+$("nextBtn").addEventListener("click",()=>{
+  if(!session)return;
+  if(session.idx>=9){
+    const isBest=session.score>state.best;
+    if(isBest)state.best=session.score;
+    save();renderStats();
+    $("qText").textContent="稽古おわり。10問中"+session.score+"問正解"+(isBest?"（自己ベスト更新）":"")+"。位は「"+rankOf(state.totalCorrect)+"」です。";
+    $("choices").innerHTML="";$("feedback").textContent="";
+    $("nextBtn").hidden=true;$("startBtn").hidden=false;$("startBtn").textContent="もう一度稽古する";
+    session=null;return;
+  }
+  session.idx++;showQuestion();
+});
+document.addEventListener("keydown",e=>{
+  if(!session||$("nextBtn").hidden===false)return;
+  const k=Number(e.key)-1;
+  if(k>=0&&k<4){const b=$("choices").children[k];if(b&&!b.disabled)b.click();}
+});
+
+/* 今日の方位 */
+function renderToday(){
+  const box=$("todayBox");const q=todayQuestion(today);
+  if(state.todayResult){
+    box.innerHTML="<h3 style='margin-top:0'>今日の方位</h3><p>"+q.deg+"度は "+DIRS[q.ans][0]+"（"+DIRS[q.ans][1]+"）でした。"+(state.todayResult.correct?"正解、連続"+streakOf(state.dailyDates,today)+"日です。":"今日は外れました。また明日。")+"</p>";
+    return;
+  }
+  box.innerHTML="<h3 style='margin-top:0'>今日の方位</h3><p class='q' style='font-size:20px'>"+q.deg+"度は、どの方位？</p><div class='choices' id='todayChoices'></div><p class='feedback' id='todayFb' aria-live='polite'></p>";
+  const cbox=box.querySelector("#todayChoices");
+  q.choices.forEach(c=>{
+    const b=document.createElement("button");b.type="button";b.className="choice";
+    b.innerHTML=DIRS[c][0]+"<small>"+DIRS[c][1]+"</small>";
+    b.addEventListener("click",()=>{
+      const ok=c===q.ans;
+      state.todayResult={date:today,correct:ok};
+      if(ok&&!state.dailyDates.includes(today))state.dailyDates.push(today);
+      save();renderStats();
+    });
+    cbox.appendChild(b);
+  });
+}
+const origRenderStats=renderStats;
+renderStats=function(){origRenderStats();renderToday();};
+
+$("copyBtn").addEventListener("click",async()=>{
+  const txt="方位帖の記録：位「"+rankOf(state.totalCorrect)+"」、正解"+state.totalCorrect+"/"+state.totalAnswered+"問、自己ベスト"+state.best+"/10、今日の方位連続"+streakOf(state.dailyDates,today)+"日";
+  try{await navigator.clipboard.writeText(txt);$("msg").textContent="記録をコピーしました。";$("msg").className="feedback ok";}
+  catch(e){$("msg").textContent=txt;$("msg").className="feedback";}
+});
+$("resetBtn").addEventListener("click",()=>{
+  if(!confirm("方位帖の記録をすべて消しますか？"))return;
+  state=sanitize(null,today);session=null;
+  $("qText").textContent="稽古を始めましょう。10問出ます。";$("choices").innerHTML="";$("feedback").textContent="";
+  $("startBtn").hidden=false;$("nextBtn").hidden=true;
+  save();renderStats();
+  $("msg").textContent="記録を消しました。";$("msg").className="feedback ok";
+});
+renderStats();
+}
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
