@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>方位帖（Hōi-chō）— 羅針盤の稽古と換算</title>
-<meta name="description" content="16方位を羅針盤で覚える稽古帖。度と方位の換算、反対方位、段階解放、方位ごとの印、今日の方位と連続記録。">
+<meta name="description" content="16方位を羅針盤で覚える稽古帖。度と方位の換算、反対方位、船首方位からの相対方位（右舷・左舷）、段階解放、方位ごとの印、今日の方位と連続記録。">
 <meta name="theme-color" content="#0e2233">
 <style>
 :root{color-scheme:light;--ink:#14283c;--navy:#16406b;--deep:#0e2233;--paper:#f7f4ea;--surface:#fffdf6;--line:#c9c2ab;--brass:#8a5f14;--brass-bg:#f3e3bd;--verm:#b23a2a;--teal:#14665e;--teal-bg:#d9ece7;--muted:#4c5b68;--focus:#0b6bcb}
@@ -54,6 +54,13 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .dir.sel{border-color:var(--verm);box-shadow:inset 0 0 0 1px var(--verm)}
 .today{background:var(--brass-bg);border-radius:12px;padding:14px;margin-top:16px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.rel{border-top:1px dashed var(--line);margin-top:16px;padding-top:4px}
+.rel .deg-row{margin-top:8px}
+.rel label{font-weight:700}
+.side-row{display:flex;gap:8px;margin-top:8px}
+.side-row button{flex:1}
+.side-row button[aria-pressed=true]{background:var(--brass);border-color:var(--brass)}
+.rel-result{background:var(--brass-bg);border-radius:12px;padding:12px 14px;margin-top:12px;font-variant-numeric:tabular-nums}
 footer{color:var(--muted);font-size:14px;padding:0 0 40px}
 #needle{transition:transform .25s ease-out;transform-origin:200px 200px}
 @media (prefers-reduced-motion:reduce){#needle{transition:none}}
@@ -79,6 +86,28 @@ footer{color:var(--muted);font-size:14px;padding:0 0 40px}
 </div>
 <div class="result" id="convResult" aria-live="polite"></div>
 <p class="muted">下の方位帖の札を押すと、その方位の中心角度に針が合います。</p>
+<div class="rel">
+<h3>相対方位（船首から）</h3>
+<p class="muted">船の進む向き（船首方位）を決めると、「右舷45度」のような相対方位を真方位に直せます。針の真方位が、船首から見てどちら側かも出ます。</p>
+<div class="deg-row">
+<label for="headRange">船首方位</label>
+<input type="range" id="headRange" min="0" max="359" step="1" value="0">
+<input type="number" id="headNum" min="0" max="359" step="1" value="0" aria-label="船首方位（度）">
+<span>度</span>
+</div>
+<div class="side-row" role="group" aria-label="左右どちら側か">
+<button type="button" id="sideStbd" aria-pressed="true">右舷（右）</button>
+<button type="button" id="sidePort" class="secondary" aria-pressed="false">左舷（左）</button>
+</div>
+<div class="deg-row">
+<label for="relRange">相対方位</label>
+<input type="range" id="relRange" min="0" max="180" step="1" value="45">
+<input type="number" id="relNum" min="0" max="180" step="1" value="45" aria-label="相対方位（度）">
+<span>度</span>
+</div>
+<div class="rel-result" id="relResult" aria-live="polite"></div>
+<div class="row"><button type="button" id="relToNeedle" class="secondary">この真方位に針を合わせる</button></div>
+</div>
 </section>
 <div>
 <section class="panel" aria-labelledby="quiz-h">
@@ -126,6 +155,9 @@ const nearest=d=>Math.round(norm(d)/22.5)%16;
 const opposite=i=>(i+8)%16;
 const fmtDeg=d=>Number.isInteger(d)?String(d):d.toFixed(1);
 function rangeOf(i){return [norm(center(i)-11.25),norm(center(i)+11.25)];}
+function trueBearing(heading,side,rel){const r=Math.min(180,Math.max(0,rel));return norm(heading+(side==="port"?-r:r));}
+function relativeBearing(heading,target){const d=norm(target-heading);if(d===0)return{side:"front",deg:0};if(d===180)return{side:"back",deg:180};return d<180?{side:"stbd",deg:d}:{side:"port",deg:360-d};}
+function relLabel(r){return r.side==="front"?"正面（船首の真ん前）":r.side==="back"?"真後ろ（船尾方向）":(r.side==="stbd"?"右舷":"左舷")+fmtDeg(Math.round(r.deg*10)/10)+"度";}
 function rankOf(n){let r=RANKS[0][1];for(const [need,name] of RANKS)if(n>=need)r=name;return r;}
 function unlockedStage(totalCorrect){let s=0;STAGES.forEach((st,i)=>{if(totalCorrect>=st.need)s=i;});return s;}
 function validDateStr(s,today){if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+"T00:00:00Z");return !isNaN(d)&&d.toISOString().slice(0,10)===s&&s<=today;}
@@ -161,7 +193,7 @@ function sanitize(raw,today){
   if(tr&&validDateStr(tr.date,today)&&tr.date===today&&typeof tr.correct==="boolean")base.todayResult={date:tr.date,correct:tr.correct};
   return base;
 }
-if(typeof module!=="undefined")module.exports={DIRS,STAGES,norm,center,nearest,opposite,rangeOf,rankOf,unlockedStage,validDateStr,shiftDate,streakOf,todayQuestion,sanitize};
+if(typeof module!=="undefined")module.exports={DIRS,STAGES,norm,center,nearest,opposite,rangeOf,trueBearing,relativeBearing,relLabel,rankOf,unlockedStage,validDateStr,shiftDate,streakOf,todayQuestion,sanitize};
 
 if(typeof document!=="undefined"){
 const $=id=>document.getElementById(id);
@@ -196,9 +228,32 @@ function renderConv(){
   $("degRange").value=Math.round(convDeg);$("degNum").value=Math.round(convDeg);
   $("convResult").innerHTML="<b>"+DIRS[i][0]+"（"+DIRS[i][1]+"）</b> 中心 "+fmtDeg(center(i))+"度、受け持ちは "+fmtDeg(lo)+"〜"+fmtDeg(hi)+"度。反対は "+DIRS[opp][0]+"（"+DIRS[opp][1]+"・"+fmtDeg(center(opp))+"度）。";
   document.querySelectorAll(".dir").forEach((b,j)=>b.classList.toggle("sel",j===i));
+  if(typeof renderRel==="function"&&relState)renderRel();
 }
 $("degRange").addEventListener("input",e=>{convDeg=Number(e.target.value);renderConv();});
 $("degNum").addEventListener("change",e=>{const v=Number(e.target.value);convDeg=Number.isFinite(v)?norm(Math.round(v)):0;renderConv();});
+
+/* 相対方位 */
+let relState={heading:0,side:"stbd",rel:45};
+function renderRel(){
+  const tb=trueBearing(relState.heading,relState.side,relState.rel);
+  const i=nearest(tb),hi=nearest(relState.heading);
+  const back=relativeBearing(relState.heading,convDeg);
+  $("headRange").value=Math.round(relState.heading);$("headNum").value=Math.round(relState.heading);
+  $("relRange").value=Math.round(relState.rel);$("relNum").value=Math.round(relState.rel);
+  $("sideStbd").setAttribute("aria-pressed",String(relState.side==="stbd"));
+  $("sidePort").setAttribute("aria-pressed",String(relState.side==="port"));
+  $("sideStbd").className=relState.side==="stbd"?"":"secondary";
+  $("sidePort").className=relState.side==="port"?"":"secondary";
+  $("relResult").innerHTML="船首 "+Math.round(relState.heading)+"度（"+DIRS[hi][0]+"向き）から "+(relState.side==="stbd"?"右舷":"左舷")+Math.round(relState.rel)+"度 は、真方位 <b>"+Math.round(tb)+"度・"+DIRS[i][0]+"（"+DIRS[i][1]+"）</b> です。<br>いま針の真方位 "+Math.round(convDeg)+"度は、この船首からは <b>"+relLabel(back)+"</b> にあたります。";
+}
+$("headRange").addEventListener("input",e=>{relState.heading=Number(e.target.value);renderRel();});
+$("headNum").addEventListener("change",e=>{const v=Number(e.target.value);relState.heading=Number.isFinite(v)?norm(Math.round(v)):0;renderRel();});
+$("relRange").addEventListener("input",e=>{relState.rel=Number(e.target.value);renderRel();});
+$("relNum").addEventListener("change",e=>{const v=Number(e.target.value);relState.rel=Number.isFinite(v)?Math.min(180,Math.max(0,Math.round(v))):0;renderRel();});
+$("sideStbd").addEventListener("click",()=>{relState.side="stbd";renderRel();});
+$("sidePort").addEventListener("click",()=>{relState.side="port";renderRel();});
+$("relToNeedle").addEventListener("click",()=>{convDeg=trueBearing(relState.heading,relState.side,relState.rel);renderConv();});
 
 /* 記録表示 */
 function stars(n){return n>=15?"★★★":n>=8?"★★☆":n>=3?"★☆☆":"☆☆☆";}
@@ -209,7 +264,7 @@ function renderStats(){
   $("stageRow").innerHTML="";
   STAGES.forEach((st,i)=>{
     const b=document.createElement("button");b.type="button";b.textContent=st.name+(i>un?"（正解"+st.need+"回で解放）":"");
-    b.disabled=i>un;b.setAttribute("aria-pressed",String(state.stage===i));
+    b.disabled=i>un||!!session;b.setAttribute("aria-pressed",String(state.stage===i));
     b.addEventListener("click",()=>{state.stage=i;save();renderStats();});
     $("stageRow").appendChild(b);
   });
@@ -243,13 +298,14 @@ function makeQuestion(){
   while(cand.size<4)cand.add(pool[Math.floor(Math.random()*pool.length)]);
   const choices=[...cand].sort(()=>Math.random()-.5);
   let text,ans=target,label=i=>DIRS[i][0]+"<small>"+DIRS[i][1]+"</small>";
-  if(type===0){const deg=norm(Math.round(center(target))+(Math.floor(Math.random()*17)-8));ans=nearest(deg);text=deg+"度は、どの方位？";}
-  else if(type===1){text=DIRS[target][0]+"（"+DIRS[target][1]+"）の中心は何度？";label=i=>fmtDeg(center(i))+"度";}
-  else{text=DIRS[target][0]+"（"+DIRS[target][1]+"）の反対の方位は？";ans=opposite(target);
+  let explain="";
+  if(type===0){const deg=norm(Math.round(center(target))+(Math.floor(Math.random()*17)-8));ans=nearest(deg);text=deg+"度は、どの方位？";const r=rangeOf(ans);explain=DIRS[ans][0]+"の受け持ちは中心"+fmtDeg(center(ans))+"度の前後11.25度、"+fmtDeg(r[0])+"〜"+fmtDeg(r[1])+"度です。";}
+  else if(type===1){text=DIRS[target][0]+"（"+DIRS[target][1]+"）の中心は何度？";label=i=>fmtDeg(center(i))+"度";explain="16方位は22.5度刻み。北から数えて"+target+"番目なので "+target+"×22.5＝"+fmtDeg(center(target))+"度です。";}
+  else{text=DIRS[target][0]+"（"+DIRS[target][1]+"）の反対の方位は？";ans=opposite(target);explain="反対は180度向かい。"+fmtDeg(center(target))+"度＋180度＝"+fmtDeg(center(ans))+"度で"+DIRS[ans][0]+"です。";
     const c2=new Set([ans]);for(const off of near){if(c2.size>=4)break;const c=((ans+off)%16+16)%16;if(pool.includes(c)||c===ans)c2.add(c);}
     while(c2.size<4)c2.add(pool[Math.floor(Math.random()*pool.length)]);
-    return {text,ans,choices:[...c2].sort(()=>Math.random()-.5),label,target};}
-  return {text,ans,choices,label,target};
+    return {text,ans,choices:[...c2].sort(()=>Math.random()-.5),label,target,explain};}
+  return {text,ans,choices,label,target,explain};
 }
 function showQuestion(){
   const q=session.qs[session.idx];
@@ -273,7 +329,7 @@ function answer(c,btn){
   [...$("choices").children].forEach((b,k)=>{b.disabled=true;if(q.choices[k]===q.ans)b.classList.add("correct");});
   if(!ok)btn.classList.add("wrong");
   const f=$("feedback");
-  f.textContent=ok?"正解。その調子です。":"惜しい。正解は "+DIRS[q.ans][0]+"（"+DIRS[q.ans][1]+"・"+fmtDeg(center(q.ans))+"度）です。";
+  f.textContent=(ok?"正解。":"惜しい。正解は "+DIRS[q.ans][0]+"（"+DIRS[q.ans][1]+"・"+fmtDeg(center(q.ans))+"度）です。")+(q.explain?" "+q.explain:"");
   f.className="feedback "+(ok?"ok":"ng");
   convDeg=center(q.ans);save();renderStats();
   $("nextBtn").hidden=false;$("nextBtn").textContent=session.idx>=9?"結果を見る":"次へ";
@@ -281,7 +337,7 @@ function answer(c,btn){
 }
 $("startBtn").addEventListener("click",()=>{
   session={idx:0,score:0,qs:Array.from({length:10},makeQuestion)};
-  $("startBtn").hidden=true;showQuestion();
+  $("startBtn").hidden=true;renderStats();showQuestion();
 });
 $("nextBtn").addEventListener("click",()=>{
   if(!session)return;
@@ -292,7 +348,7 @@ $("nextBtn").addEventListener("click",()=>{
     $("qText").textContent="稽古おわり。10問中"+session.score+"問正解"+(isBest?"（自己ベスト更新）":"")+"。位は「"+rankOf(state.totalCorrect)+"」です。";
     $("choices").innerHTML="";$("feedback").textContent="";
     $("nextBtn").hidden=true;$("startBtn").hidden=false;$("startBtn").textContent="もう一度稽古する";
-    session=null;return;
+    session=null;renderStats();return;
   }
   session.idx++;showQuestion();
 });
